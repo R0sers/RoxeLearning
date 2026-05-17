@@ -5,6 +5,13 @@
   box-sizing:border-box;
 }
 
+mark.search-hl {
+  background: #facc15;
+  color: #1a1a1a;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
 :root{
   --dark:#0f0f11;
   --light:#f3f3f3;

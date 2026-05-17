@@ -128,7 +128,7 @@ $tryouts = [
     <div class="nav-right">
       <div class="search-box">
         <i class="fa fa-search"></i>
-        <input type="text" placeholder="Search">
+        <input type="text" placeholder="Search" id="searchInput">
       </div>
       <a href="buy.php" class="btn-buy"><i class="fa fa-cart-shopping"></i> Buy</a>
       <div class="dropdown-wrap">
@@ -232,6 +232,43 @@ function toggleDD(){
 document.addEventListener('click', e => {
   if(!e.target.closest('.dropdown-wrap'))
     document.getElementById('dropdown').classList.remove('show');
+});
+
+// ── SEARCH WITH HIGHLIGHT ──
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+function highlightNode(node, regex){
+  if(node.nodeType === 3){
+    const m = node.nodeValue.match(regex);
+    if(!m) return;
+    const wrap = document.createElement('span');
+    wrap.innerHTML = node.nodeValue.replace(regex, '<mark class="search-hl">$&</mark>');
+    node.parentNode.replaceChild(wrap, node);
+  } else if(node.nodeType === 1 && !['MARK','SCRIPT','STYLE'].includes(node.tagName)){
+    [...node.childNodes].forEach(c => highlightNode(c, regex));
+  }
+}
+
+function clearHighlights(el){
+  el.querySelectorAll('mark.search-hl').forEach(m => {
+    m.replaceWith(document.createTextNode(m.textContent));
+  });
+  el.normalize();
+}
+
+const searchTargets = [
+  ...document.querySelectorAll('.vid-card'),
+  ...document.querySelectorAll('.ql-item'),
+  ...document.querySelectorAll('.acc-item'),
+];
+
+document.getElementById('searchInput').addEventListener('input', function(){
+  const q = this.value.trim();
+  searchTargets.forEach(el => {
+    clearHighlights(el);
+    if(q.length < 1) return;
+    highlightNode(el, new RegExp(escapeRegex(q),'gi'));
+  });
 });
 </script>
 </body>

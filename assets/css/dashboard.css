@@ -264,3 +264,10 @@ img{max-width:100%;display:block}
 .acc-sub-link i{
   font-size:.8rem;
 }
+
+mark.search-hl {
+  background: #facc15;
+  color: #1a1a1a;
+  border-radius: 2px;
+  padding: 0 2px;
+}

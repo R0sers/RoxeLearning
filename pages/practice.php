@@ -55,6 +55,10 @@ $subjectColor = [
       <a href="tryout.php" >Tryout</a>
     </div>
     <div class="nav-right">
+       <div class="search-box">
+        <i class="fa fa-search"></i>
+        <input type="text" placeholder="Search" id="searchInput">
+      </div>
       <a href="buy.php" class="btn-buy"><i class="fa fa-cart-shopping"></i> Buy</a>
       <div class="dropdown-wrap">
         <div class="avatar" id="avatarBtn" onclick="toggleDD()">
@@ -321,21 +325,7 @@ function toggleTopics(id, key){
   });
 }
 
-/* ──────────────────────────────────────────
-   START RANDOM (view Home)
-   Kirim array id materi ke soal.php?random=1&ids=1,2,3
-────────────────────────────────────────── */
-function startRandom(ids, subject){
-  if(!ids || ids.length === 0){
-    alert('Tidak ada materi yang bisa diakses untuk ' + subject + '.\nUpgrade ke Premium untuk akses penuh!');
-    return;
-  }
-  document.getElementById('loadingOverlay').style.display = 'flex';
-  const idsStr = ids.join(',');
-  setTimeout(() => {
-    window.location.href = 'soal.php?random=1&ids=' + encodeURIComponent(idsStr) + '&subject=' + encodeURIComponent(subject);
-  }, 600);
-}
+
 </script>
 </body>
 </html>

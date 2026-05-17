@@ -374,11 +374,42 @@ document.addEventListener('click', e => {
     document.getElementById('dropdown').classList.remove('show');
 });
 
+
 // ── SEARCH VIDEO ──
+// ── SEARCH WITH HIGHLIGHT ──
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+function highlightNode(node, regex){
+  if(node.nodeType === 3){
+    const m = node.nodeValue.match(regex);
+    if(!m) return;
+    const wrap = document.createElement('span');
+    wrap.innerHTML = node.nodeValue.replace(regex, '<mark class="search-hl">$&</mark>');
+    node.parentNode.replaceChild(wrap, node);
+  } else if(node.nodeType === 1 && !['MARK','SCRIPT','STYLE'].includes(node.tagName)){
+    [...node.childNodes].forEach(c => highlightNode(c, regex));
+  }
+}
+
+function clearHighlights(el){
+  el.querySelectorAll('mark.search-hl').forEach(m => {
+    m.replaceWith(document.createTextNode(m.textContent));
+  });
+  el.normalize();
+}
+
+const searchTargets = [
+  ...document.querySelectorAll('.vid-card'),
+  ...document.querySelectorAll('.ql-item'),
+  ...document.querySelectorAll('.acc-item'),
+];
+
 document.getElementById('searchInput').addEventListener('input', function(){
-  const q = this.value.toLowerCase();
-  document.querySelectorAll('.vid-card').forEach(c => {
-    c.style.display = c.querySelector('h3').textContent.toLowerCase().includes(q) ? '' : 'none';
+  const q = this.value.trim();
+  searchTargets.forEach(el => {
+    clearHighlights(el);
+    if(q.length < 1) return;
+    highlightNode(el, new RegExp(escapeRegex(q),'gi'));
   });
 });
 </script>
