@@ -1,0 +1,291 @@
+CREATE DATABASE IF NOT EXISTS roxe_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE roxe_db;
+
+-- USERS
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  phone VARCHAR(20),
+  jenjang VARCHAR(30),
+  avatar_initials VARCHAR(5),
+  is_premium TINYINT(1) DEFAULT 0,
+  premium_until DATETIME DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- PAKET PREMIUM
+CREATE TABLE packages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  duration_months INT NOT NULL,
+  original_price INT NOT NULL,
+  sale_price INT NOT NULL,
+  badge VARCHAR(50) DEFAULT NULL,
+  is_active TINYINT(1) DEFAULT 1
+);
+
+-- TRANSAKSI / RIWAYAT PEMBELIAN
+CREATE TABLE transactions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  package_id INT NOT NULL,
+  payment_method VARCHAR(50) NOT NULL,
+  amount INT NOT NULL,
+  status ENUM('pending','paid','failed','expired') DEFAULT 'pending',
+  premium_start DATETIME DEFAULT NULL,
+  premium_until DATETIME DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  paid_at DATETIME DEFAULT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (package_id) REFERENCES packages(id)
+);
+
+-- MATERI (konten yang bisa diakses)
+CREATE TABLE materials (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  subject VARCHAR(100) NOT NULL,
+  topic VARCHAR(100) NOT NULL,
+  description TEXT,
+  is_premium TINYINT(1) DEFAULT 0,
+  sort_order INT DEFAULT 0
+);
+
+-- SOAL
+CREATE TABLE questions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  material_id INT NOT NULL,
+  question_text TEXT NOT NULL,
+  option_a VARCHAR(255) NOT NULL,
+  option_b VARCHAR(255) NOT NULL,
+  option_c VARCHAR(255) NOT NULL,
+  option_d VARCHAR(255) NOT NULL,
+  correct_option CHAR(1) NOT NULL,
+  sort_order INT DEFAULT 0,
+  FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+);
+
+-- RIWAYAT LATIHAN
+CREATE TABLE practice_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  material_id INT NOT NULL,
+  score INT DEFAULT 0,
+  total_questions INT DEFAULT 0,
+  done_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (material_id) REFERENCES materials(id)
+);
+
+-- ===================== SEED DATA =====================
+
+INSERT INTO packages (name, duration_months, original_price, sale_price, badge) VALUES
+('1 Bulan',  1, 450000, 100000, NULL),
+('3 Bulan',  3, 390000, 270000, 'HEMAT'),
+('6 Bulan',  6, 880000, 489000, 'HEMAT'),
+('9 Bulan',  9, 400000, 545000, NULL);
+
+-- Materi GRATIS (is_premium=0) dan PREMIUM (is_premium=1)
+INSERT INTO materials (subject, topic, description, is_premium, sort_order) VALUES
+-- Matematika
+('Matematika','Aritmetika','Penjumlahan, pengurangan, perkalian, pembagian dasar.',0,1),
+('Matematika','Aljabar','Persamaan linear dan kuadrat.',0,2),
+('Matematika','Geometri','Bangun datar dan bangun ruang.',1,3),
+('Matematika','Statistika','Mean, median, modus, dan standar deviasi.',1,4),
+('Matematika','Peluang','Kombinasi dan permutasi.',1,5),
+-- Penalaran
+('Penalaran','Silogisme','Penarikan kesimpulan logis.',0,1),
+('Penalaran','Analogi','Hubungan kata dan konsep.',0,2),
+('Penalaran','Deret Angka','Pola angka dan huruf.',1,3),
+('Penalaran','Penalaran Deduktif','Logika formal deduktif.',1,4),
+-- Literasi
+('Literasi','Membaca Pemahaman','Memahami isi teks panjang.',0,1),
+('Literasi','Tata Bahasa','Ejaan dan kalimat efektif.',1,2),
+('Literasi','Kosakata','Sinonim, antonim, dan makna kata.',1,3),
+-- Sains
+('Sains','Fisika Dasar','Gerak, gaya, dan energi.',0,1),
+('Sains','Kimia Dasar','Unsur, senyawa, dan reaksi kimia.',1,2),
+('Sains','Biologi Dasar','Sel, jaringan, dan organ.',1,3);
+
+-- Soal untuk Aritmetika (material_id=1)
+INSERT INTO questions (material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order) VALUES
+(1,'Jika dalam kelas terdapat 30 mahasiswa dengan 7 wanita, berapa jumlah laki-laki?','150','30','23','7','C',1),
+(1,'Hasil dari 15 × 4 − 8 ÷ 2 + 3 adalah...','55','59','60','47','B',2),
+(1,'Rata-rata dari 4, 8, 12, 16, 20 adalah...','10','12','14','16','B',3),
+(1,'Nilai dari 2³ + 3² adalah...','13','17','18','15','B',4),
+(1,'25% dari 200 adalah...','25','40','50','75','C',5);
+
+-- Soal untuk Aljabar (material_id=2)
+INSERT INTO questions (material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order) VALUES
+(2,'Nilai x yang memenuhi 3x + 9 = 24 adalah...','3','5','7','9','B',1),
+(2,'Jika p=3 dan q=4, nilai p² + q² adalah...','25','49','169','7','A',2),
+(2,'Himpunan penyelesaian dari 2x − 4 > 0 adalah...','x > 2','x < 2','x > 4','x < 4','A',3);
+
+-- Soal untuk Silogisme (material_id=6)
+INSERT INTO questions (material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order) VALUES
+(6,'Semua dokter adalah sarjana. Andi adalah dokter. Maka...','Andi bukan sarjana','Andi adalah sarjana','Tidak dapat ditentukan','Semua sarjana adalah dokter','B',1),
+(6,'Tidak ada siswa yang malas. Budi adalah siswa. Maka...','Budi mungkin malas','Budi pasti malas','Budi tidak malas','Budi bukan siswa','C',2);
+
+-- Soal untuk Membaca Pemahaman (material_id=10)
+INSERT INTO questions (material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order) VALUES
+(10,'Kalimat yang menggunakan ejaan benar adalah...','Dia pergi kepasar.','Dia pergi ke pasar.','dia pergi Ke Pasar.','Dia Pergi ke pasar.','B',1),
+(10,'Kalimat efektif adalah kalimat yang...','Panjang dan rumit','Menggunakan banyak kata','Singkat, jelas, dan tepat','Berima indah','C',2);
+
+-- Soal untuk Fisika Dasar (material_id=13)
+INSERT INTO questions (material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order) VALUES
+(13,'Satuan kecepatan dalam SI adalah...','km/jam','m/s','cm/s','mil/jam','B',1),
+(13,'Rumus kecepatan adalah...','v = m × a','v = s / t','v = F / m','v = s × t','B',2);
+
+
+
+
+-- Nanti insert ini
+-- ===============================
+-- ================================
+-- MATEMATIKA
+-- ================================
+
+INSERT INTO questions 
+(material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order)
+VALUES
+
+-- Aritmetika (material_id = 1)
+(1,'Hasil dari 45 + 27 adalah...','62','72','82','92','B',6),
+(1,'12 × 8 = ...','84','86','96','106','C',7),
+(1,'144 ÷ 12 = ...','10','11','12','13','C',8),
+(1,'25% dari 400 adalah...','50','75','100','125','C',9),
+(1,'7 × (8 + 2) = ...','60','70','80','90','B',10),
+
+-- Aljabar (material_id = 2)
+(2,'Jika x + 7 = 15 maka x = ...','6','7','8','9','C',4),
+(2,'2x + 5 = 17, nilai x adalah...','4','5','6','7','C',5),
+(2,'Hasil dari (a + b)² adalah...','a² + b²','a² + 2ab + b²','2a² + b²','ab²','B',6),
+(2,'3x - 9 = 0, maka x = ...','1','2','3','4','C',7),
+(2,'Jika y = 2 dan x = 5, maka 2x + y = ...','10','11','12','13','C',8),
+
+-- Geometri (material_id = 3)
+(3,'Rumus luas persegi adalah...','s × s','p × l','2 × p × l','πr²','A',1),
+(3,'Jumlah sudut segitiga adalah...','90°','180°','270°','360°','B',2),
+(3,'Bangun dengan 4 sisi sama panjang disebut...','Persegi','Persegi panjang','Segitiga','Trapesium','A',3),
+(3,'Rumus keliling lingkaran adalah...','πr²','2πr','4s','s²','B',4),
+(3,'Kubus memiliki ... sisi.','4','6','8','12','B',5),
+
+-- Statistika (material_id = 4)
+(4,'Nilai tengah suatu data disebut...','Modus','Median','Mean','Range','B',1),
+(4,'Data yang paling sering muncul disebut...','Median','Mean','Modus','Jangkauan','C',2),
+(4,'Rata-rata dari 4, 6, 8 adalah...','5','6','7','8','B',3),
+(4,'Selisih nilai terbesar dan terkecil disebut...','Median','Range','Mean','Modus','B',4),
+(4,'Rata-rata dari 10 dan 20 adalah...','10','15','20','25','B',5),
+
+-- Peluang (material_id = 5)
+(5,'Peluang muncul angka pada koin adalah...','1/4','1/2','2','1','B',1),
+(5,'Jumlah kemungkinan pada dadu adalah...','4','5','6','7','C',2),
+(5,'Peluang muncul mata dadu 6 adalah...','1/2','1/3','1/4','1/6','D',3),
+(5,'Jika ada 3 bola merah dan 2 putih, peluang mengambil merah adalah...','1/2','2/5','3/5','4/5','C',4),
+(5,'Peluang pasti bernilai...','0','1','2','3','B',5);
+
+
+
+-- ================================
+-- PENALARAN
+-- ================================
+
+INSERT INTO questions 
+(material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order)
+VALUES
+
+-- Silogisme (material_id = 6)
+(6,'Semua burung bisa terbang. Elang adalah burung. Maka...','Elang tidak bisa terbang','Elang bisa terbang','Semua hewan burung','Tidak diketahui','B',3),
+(6,'Semua siswa memakai seragam. Andi siswa. Maka...','Andi memakai seragam','Andi guru','Andi bebas','Tidak diketahui','A',4),
+(6,'Semua dokter pintar. Budi dokter. Maka...','Budi pintar','Budi bodoh','Budi guru','Tidak diketahui','A',5),
+
+-- Analogi (material_id = 7)
+(7,'Buku : Membaca = Pensil : ...','Menulis','Menghapus','Menggambar','Mewarnai','A',1),
+(7,'Api : Panas = Es : ...','Air','Dingin','Beku','Putih','B',2),
+(7,'Dokter : Rumah sakit = Guru : ...','Kantor','Sekolah','Pasar','Bank','B',3),
+(7,'Mobil : Bensin = Manusia : ...','Tidur','Makan','Air','Napas','B',4),
+(7,'Mata : Melihat = Telinga : ...','Mencium','Berjalan','Mendengar','Berbicara','C',5),
+
+-- Deret Angka (material_id = 8)
+(8,'2, 4, 6, 8, ...','9','10','11','12','B',1),
+(8,'1, 3, 5, 7, ...','8','9','10','11','B',2),
+(8,'5, 10, 15, 20, ...','30','35','25','40','C',3),
+(8,'2, 4, 8, 16, ...','24','30','32','36','C',4),
+(8,'100, 90, 80, ...','60','70','75','85','B',5),
+
+-- Penalaran Deduktif (material_id = 9)
+(9,'Jika semua mamalia bernapas, paus mamalia, maka...','Paus tidak bernapas','Paus bernapas','Paus ikan','Tidak diketahui','B',1),
+(9,'Jika hujan maka jalan basah. Jalan basah berarti...','Pasti hujan','Mungkin hujan','Tidak pernah hujan','Tidak diketahui','B',2),
+(9,'Semua apel buah. Semua buah sehat. Maka...','Apel sehat','Apel mahal','Apel busuk','Tidak diketahui','A',3),
+(9,'Jika belajar rajin maka lulus. Budi lulus berarti...','Budi rajin','Budi mungkin rajin','Budi malas','Tidak diketahui','B',4),
+(9,'Semua siswa hadir. Rina siswa. Maka...','Rina hadir','Rina izin','Rina sakit','Tidak diketahui','A',5);
+
+
+
+-- ================================
+-- LITERASI
+-- ================================
+
+INSERT INTO questions 
+(material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order)
+VALUES
+
+-- Membaca Pemahaman (material_id = 10)
+(10,'Tujuan membaca adalah untuk...','Tidur','Memahami informasi','Melukis','Bermain','B',3),
+(10,'Ide pokok biasanya terdapat di...','Kalimat utama','Kalimat penutup','Judul','Catatan','A',4),
+(10,'Membaca cepat digunakan untuk...','Menghafal','Mencari inti bacaan','Menggambar','Menulis','B',5),
+
+-- Tata Bahasa (material_id = 11)
+(11,'Kalimat efektif harus...','Bertele-tele','Singkat dan jelas','Panjang','Sulit dipahami','B',3),
+(11,'Penulisan yang benar adalah...','di Rumah','Di rumah','dirumah','Di Rumah','B',4),
+(11,'Tanda titik digunakan untuk...','Kalimat tanya','Akhir kalimat','Seruan','Daftar','B',5),
+
+-- Kosakata (material_id = 12)
+(12,'Sinonim dari pintar adalah...','Bodoh','Cerdas','Malas','Lemah','B',1),
+(12,'Antonim dari besar adalah...','Tinggi','Luas','Kecil','Panjang','C',2),
+(12,'Makna kata hemat adalah...','Boros','Irit','Mewah','Murah','B',3),
+(12,'Sinonim dari indah adalah...','Cantik','Buruk','Kotor','Gelap','A',4),
+(12,'Antonim rajin adalah...','Tekun','Giat','Malas','Aktif','C',5);
+
+
+
+-- ================================
+-- SAINS
+-- ================================
+
+INSERT INTO questions 
+(material_id, question_text, option_a, option_b, option_c, option_d, correct_option, sort_order)
+VALUES
+
+-- Fisika Dasar (material_id = 13)
+(13,'Alat ukur suhu adalah...','Neraca','Termometer','Penggaris','Jam','B',3),
+(13,'Gaya dapat menyebabkan benda...','Diam','Berubah gerak','Hilang','Mengecil','B',4),
+(13,'Satuan SI massa adalah...','Gram','Kilogram','Ons','Liter','B',5),
+
+-- Kimia Dasar (material_id = 14)
+(14,'Air memiliki rumus kimia...','CO2','H2O','O2','NaCl','B',1),
+(14,'Unsur yang diperlukan manusia untuk bernapas adalah...','Nitrogen','Oksigen','Karbon','Hidrogen','B',2),
+(14,'Perubahan zat cair menjadi gas disebut...','Mencair','Membeku','Menguap','Mengembun','C',3),
+(14,'Garam dapur memiliki rumus...','NaCl','H2O','CO2','O2','A',4),
+(14,'pH kurang dari 7 bersifat...','Basa','Netral','Asam','Garam','C',5),
+
+-- Biologi Dasar (material_id = 15)
+(15,'Unit terkecil makhluk hidup adalah...','Jaringan','Sel','Organ','Sistem organ','B',1),
+(15,'Manusia bernapas menggunakan...','Jantung','Paru-paru','Lambung','Hati','B',2),
+(15,'Tumbuhan hijau membuat makanan melalui...','Respirasi','Fotosintesis','Fermentasi','Adaptasi','B',3),
+(15,'Organ pemompa darah adalah...','Paru-paru','Ginjal','Jantung','Usus','C',4),
+(15,'Hewan pemakan tumbuhan disebut...','Karnivora','Herbivora','Omnivora','Predator','B',5);
+
+
+-- ===================================
+-- ALTER TABLE users
+-- ADD COLUMN avatar_url VARCHAR(255) DEFAULT NULL;
+
+
+--- ==== update
+UPDATE materials
+SET subject = 'Logika'
+WHERE subject = 'Penalaran';
+

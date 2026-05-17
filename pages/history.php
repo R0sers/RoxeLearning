@@ -56,7 +56,7 @@ $statusLabel = [
         <a href="profile.php"><i class="fa fa-user"></i> Profil Saya</a>
         <a href="buy.php"><i class="fa fa-star"></i> Upgrade Premium</a>
         <div class="dd-divider"></div>
-        <a href="logout.php"><i class="fa fa-right-from-bracket"></i> Logout</a>
+        <a href="../auth/logout.php"><i class="fa fa-right-from-bracket"></i> Logout</a>
       </div>
     </div>
   </div>
